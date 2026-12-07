@@ -72,41 +72,8 @@
         <span>Continue with Google</span>
       </button>
 
-      <!-- Option 2: Phone Login (UI stub) -->
-      // 1. Ask the user for their phone number
-var phoneNumber = window.prompt("Enter your phone number with country code (e.g., +918469277377):");
-
-if (phoneNumber) {
-    // 2. Create a hidden security container for Firebase
-    if (!document.getElementById("recaptcha-container")) {
-        var captchaDiv = document.createElement("div");
-        captchaDiv.id = "recaptcha-container";
-        document.body.appendChild(captchaDiv);
-    }
-
-    // 3. Initialize Firebase's invisible reCAPTCHA
-    var appVerifier = new firebase.auth.RecaptchaVerifier('recaptcha-container', { 'size': 'invisible' });
-
-    // 4. Send the SMS
-    firebase.auth().signInWithPhoneNumber(phoneNumber, appVerifier)
-        .then(function(confirmationResult) {
-            
-            // 5. Ask user for the code they received
-            var otpCode = window.prompt("OTP sent! Enter the 6-digit code received on your phone:");
-            
-            if (otpCode) {
-                // 6. Verify the code
-                confirmationResult.confirm(otpCode).then(function(result) {
-                    alert("Login successful!");
-                    window.location.reload(); // Refresh page to show logged-in state
-                }).catch(function(error) {
-                    alert("Invalid OTP code. Please try again.");
-                });
-            }
-        }).catch(function(error) {
-            alert("Error sending OTP: " + error.message);
-        });
-}
+      <!-- Option 2: Phone Login -->
+      <button onclick="window.startPhoneLogin()" class="w-full bg-wassersNavy text-white font-bold py-3.5 rounded-xl hover:bg-opacity-90 transition shadow-sm flex items-center justify-center space-x-3 mb-3 cursor-pointer">
         <i class="fas fa-phone-alt"></i>
         <span>Login with Phone Number</span>
       </button>
@@ -168,7 +135,7 @@ if (phoneNumber) {
   <!-- FIREBASE LOGIC -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-    import { getAuth, signInWithPopup, GoogleAuthProvider, signInAnonymously, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import { getAuth, signInWithPopup, GoogleAuthProvider, signInAnonymously, onAuthStateChanged, signOut, RecaptchaVerifier, signInWithPhoneNumber } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
     import { getFirestore, collection, query, getDocs, orderBy, limit } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
     import { firebaseConfig } from "./config.js"; 
 
@@ -189,6 +156,43 @@ if (phoneNumber) {
         console.error("Login Error:", error);
         alert("Login blocked: Please ensure 'app.wassersand.co' is added to Authorized Domains in Firebase Authentication Settings.");
       });
+    }
+
+    // New Modular Phone Login Function
+    window.startPhoneLogin = function() {
+      var phoneNumber = window.prompt("Enter your phone number with country code (e.g., +918469277377):");
+
+      if (phoneNumber) {
+        if (!document.getElementById("recaptcha-container")) {
+          var captchaDiv = document.createElement("div");
+          captchaDiv.id = "recaptcha-container";
+          document.body.appendChild(captchaDiv);
+        }
+
+        try {
+          if (!window.recaptchaVerifier) {
+            window.recaptchaVerifier = new RecaptchaVerifier(auth, 'recaptcha-container', { 'size': 'invisible' });
+          }
+          
+          signInWithPhoneNumber(auth, phoneNumber, window.recaptchaVerifier)
+            .then(function(confirmationResult) {
+              var otpCode = window.prompt("OTP sent! Enter the 6-digit code received on your phone:");
+              
+              if (otpCode) {
+                confirmationResult.confirm(otpCode).then(function(result) {
+                  alert("Login successful!");
+                  window.location.reload(); 
+                }).catch(function(error) {
+                  alert("Invalid OTP code. Please try again.");
+                });
+              }
+            }).catch(function(error) {
+              alert("Error sending OTP: " + error.message);
+            });
+        } catch (error) {
+          alert("Error setting up phone auth: " + error.message);
+        }
+      }
     }
 
     window.signInAsGuest = function() {
@@ -214,12 +218,12 @@ if (phoneNumber) {
           userEmailEl.textContent = "Unregistered Account";
           userPhotoEl.src = "https://cdn-icons-png.flaticon.com/512/149/149071.png";
         } else {
-          userNameEl.textContent = user.displayName;
-          userEmailEl.textContent = user.email;
+          userNameEl.textContent = user.displayName || user.phoneNumber;
+          userEmailEl.textContent = user.email || user.phoneNumber;
           if(user.photoURL) userPhotoEl.src = user.photoURL;
         }
 
-        fetchUserOrders(user.email || "guest");
+        fetchUserOrders(user.email || user.phoneNumber || "guest");
       } else {
         authView.classList.remove('hidden-view');
         dashboardView.classList.add('hidden-view');
