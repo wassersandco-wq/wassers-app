@@ -73,7 +73,40 @@
       </button>
 
       <!-- Option 2: Phone Login (UI stub) -->
-      <button onclick="alert('Phone login requires SMS gateway setup. Please use Google or Guest login for now.')" class="w-full bg-wassersNavy text-white font-bold py-3.5 rounded-xl hover:bg-black transition shadow-sm flex items-center justify-center space-x-3 mb-6 cursor-pointer">
+      // 1. Ask the user for their phone number
+var phoneNumber = window.prompt("Enter your phone number with country code (e.g., +918469277377):");
+
+if (phoneNumber) {
+    // 2. Create a hidden security container for Firebase
+    if (!document.getElementById("recaptcha-container")) {
+        var captchaDiv = document.createElement("div");
+        captchaDiv.id = "recaptcha-container";
+        document.body.appendChild(captchaDiv);
+    }
+
+    // 3. Initialize Firebase's invisible reCAPTCHA
+    var appVerifier = new firebase.auth.RecaptchaVerifier('recaptcha-container', { 'size': 'invisible' });
+
+    // 4. Send the SMS
+    firebase.auth().signInWithPhoneNumber(phoneNumber, appVerifier)
+        .then(function(confirmationResult) {
+            
+            // 5. Ask user for the code they received
+            var otpCode = window.prompt("OTP sent! Enter the 6-digit code received on your phone:");
+            
+            if (otpCode) {
+                // 6. Verify the code
+                confirmationResult.confirm(otpCode).then(function(result) {
+                    alert("Login successful!");
+                    window.location.reload(); // Refresh page to show logged-in state
+                }).catch(function(error) {
+                    alert("Invalid OTP code. Please try again.");
+                });
+            }
+        }).catch(function(error) {
+            alert("Error sending OTP: " + error.message);
+        });
+}
         <i class="fas fa-phone-alt"></i>
         <span>Login with Phone Number</span>
       </button>
