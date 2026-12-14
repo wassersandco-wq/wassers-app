@@ -4,12 +4,14 @@ import { getFirestore } from "https://www.gstatic.com/firebasejs/10.12.2/firebas
 import { getStorage } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js";
 
 const firebaseConfig = {
-  apiKey: "YOUR_ACTUAL_API_KEY",
+  apiKey: "AIzaSyBDFqeVALHqS7HgkyQLHf0OrmgEEuQXttE",
   authDomain: "wassers-app.firebaseapp.com",
+  databaseURL: "https://wassers-app-default-rtdb.firebaseio.com",
   projectId: "wassers-app",
   storageBucket: "wassers-app.firebasestorage.app",
-  messagingSenderId: "YOUR_SENDER_ID",
-  appId: "YOUR_APP_ID"
+  messagingSenderId: "75361094126",
+  appId: "1:75361094126:web:f151de8abb748e07aba6ff",
+  measurementId: "G-2TV4EGYW19"
 };
 
 export const app = initializeApp(firebaseConfig);
