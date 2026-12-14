@@ -15,148 +15,318 @@
     header { display: flex; justify-content: space-between; align-items: center; padding-bottom: 16px; border-bottom: 1px solid #233554; }
     h1 { font-size: 1.3rem; margin: 0; color: var(--cyan); }
     .btn { background: var(--cyan); color: #0A192F; border: none; padding: 10px 16px; border-radius: 8px; font-weight: 700; cursor: pointer; }
+    .btn-secondary { background: #1E293B; color: var(--text); border: 1px solid #334155; padding: 6px 12px; border-radius: 6px; cursor: pointer; }
     .btn-danger { background: #ef4444; color: white; padding: 6px 12px; border-radius: 6px; border: none; cursor: pointer; }
     .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; margin-top: 20px; }
     .card { background: var(--card); padding: 20px; border-radius: 14px; border: 1px solid #233554; }
     h2 { margin-top: 0; font-size: 1.1rem; color: var(--cyan); }
     input { width: 100%; padding: 10px; margin: 6px 0 14px; border-radius: 8px; border: 1px solid #233554; background: #0A192F; color: white; }
-    .item-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #233554; }
+    .item-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 0; border-bottom: 1px solid #233554; }
     .badge { background: rgba(0,180,216,0.15); color: var(--cyan); padding: 3px 8px; border-radius: 6px; font-size: 0.8rem; }
+    .auth-box { max-width: 420px; margin: 60px auto; background: var(--card); padding: 28px; border-radius: 14px; border: 1px solid #233554; }
   </style>
 </head>
 <body>
-  <header>
-    <h1>WASSERS & CO. — Owner Control</h1>
-    <button class="btn-danger" id="logoutBtn">Logout</button>
-  </header>
 
-  <!-- =========================================
-       LIVE FLEET RADAR (ADMIN PANEL)
-       ========================================= -->
-  <div style="background: #0F172A; border: 1px solid #334155; border-radius: 12px; padding: 20px; margin-top: 24px; box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.5);">
-    <h2 style="color: #D4AF37; font-size: 1.25rem; font-weight: bold; margin-bottom: 8px;">
-      📡 Live Fleet Radar
-    </h2>
-    <p id="admin-vehicle-info" style="color: #94A3B8; font-size: 0.875rem; margin-bottom: 16px;">
-      Searching for active delivery vehicles...
-    </p>
-    
-    <!-- Map Container -->
-    <div id="admin-map" style="width: 100%; height: 500px; background: #1E293B; border-radius: 8px; border: 1px solid #475569; display: flex; align-items: center; justify-content: center; color: #64748B;">
-      Loading Surat Office Radar...
+  <!-- LOGIN / DIAGNOSTIC GATE (Prevents blind redirects) -->
+  <div id="authGate" class="auth-box">
+    <h2 style="margin-bottom: 8px;">Wassers & Co. — Owner Sign In</h2>
+    <p id="authMsg" style="color: var(--muted); font-size: 0.9rem; margin-bottom: 16px;">Checking owner session...</p>
+    <div id="loginForm" style="display:none;">
+      <input type="email" id="adminEmail" placeholder="Owner Email (wassersandco@gmail.com)" />
+      <input type="password" id="adminPass" placeholder="Password" />
+      <button class="btn" id="emailLoginBtn" style="width:100%; margin-bottom:10px;">Sign In with Email</button>
+      <button class="btn-secondary" id="googleLoginBtn" style="width:100%; padding:10px;">Sign In with Google</button>
     </div>
+    <div id="uidDebug" style="display:none; margin-top:16px; padding:12px; background:#0A192F; border-radius:8px; font-size:0.85rem;"></div>
   </div>
 
-  <div class="grid">
-    <div class="card">
-      <h2>Add / Update Water SKU</h2>
-      <input type="text" id="pName" placeholder="Product Name (e.g., Wassers 20L Capsule)" />
-      <input type="number" id="pPrice" placeholder="Price in ₹ (e.g., 80)" />
-      <input type="text" id="pVolume" placeholder="Volume (e.g., 20L / 1L / 500ml / 200ml)" />
-      <input type="text" id="pTds" placeholder="TDS Level (e.g., 65 PPM Balanced)" />
-      <input type="text" id="pPh" placeholder="pH Level (e.g., 7.4 Alkaline)" />
-      <input type="text" id="pMediaUrl" placeholder="Image/GIF Path (e.g., ./20l-capsule.png)" />
-      <button class="btn" id="saveProductBtn" style="width:100%;">Publish to Live App</button>
-      <p id="uploadStatus" style="color:var(--cyan); font-size:0.85rem;"></p>
+  <!-- MAIN ADMIN DASHBOARD -->
+  <div id="adminContent" style="display:none;">
+    <header>
+      <h1>WASSERS & CO. — Owner Control</h1>
+      <button class="btn-danger" id="logoutBtn">Logout</button>
+    </header>
+
+    <!-- LIVE FLEET RADAR -->
+    <div style="background: #0F172A; border: 1px solid #334155; border-radius: 12px; padding: 20px; margin-top: 24px; box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.5);">
+      <h2 style="color: #D4AF37; font-size: 1.25rem; font-weight: bold; margin-bottom: 8px;">
+        📡 Live Fleet Radar
+      </h2>
+      <p id="admin-vehicle-info" style="color: #94A3B8; font-size: 0.875rem; margin-bottom: 16px;">
+        Searching for active delivery vehicles...
+      </p>
+      <div id="admin-map" style="width: 100%; height: 500px; background: #1E293B; border-radius: 8px; border: 1px solid #475569; display: flex; align-items: center; justify-content: center; color: #64748B;">
+        Loading Surat Office Radar...
+      </div>
     </div>
 
-    <div class="card">
-      <h2>Active Catalog & Stock</h2>
-      <div id="productList">Loading catalog...</div>
-    </div>
+    <div class="grid">
+      <!-- ADD / EDIT SKU -->
+      <div class="card">
+        <h2 id="formTitle">Add / Update Water SKU</h2>
+        <input type="hidden" id="editProdId" />
+        <input type="text" id="pName" placeholder="Product Name (e.g., 20L Capsule)" />
+        <input type="number" id="pPrice" placeholder="Price in ₹ (e.g., 80)" />
+        <input type="text" id="pVolume" placeholder="Volume (e.g., 20L / 1L / 500ml / 200ml)" />
+        <input type="text" id="pTds" placeholder="TDS Level (e.g., 65 PPM Balanced)" />
+        <input type="text" id="pPh" placeholder="pH Level (e.g., 7.4 Alkaline)" />
+        <input type="text" id="pMediaUrl" placeholder="Image/GIF Path (e.g., ./20l-capsule.png)" />
+        <div style="display:flex; gap:8px;">
+          <button class="btn" id="saveProductBtn" style="flex:1;">Publish to Live App</button>
+          <button class="btn-secondary" id="cancelEditBtn" style="display:none;">Cancel</button>
+        </div>
+        <p id="uploadStatus" style="color:var(--cyan); font-size:0.85rem;"></p>
+      </div>
 
-    <div class="card">
-      <h2>Rider Permissions Control</h2>
-      <div id="riderList">Loading riders...</div>
-    </div>
+      <!-- ACTIVE CATALOG -->
+      <div class="card">
+        <h2>Active Catalog & Stock</h2>
+        <div id="productList">Loading catalog...</div>
+      </div>
 
-    <div class="card">
-      <h2>Google Reviews & Website Links</h2>
-      <input type="url" id="reviewUrl" placeholder="Google Review Link (https://g.page/r/...)" />
-      <input type="url" id="webUrl" value="https://wassersand.co" />
-      <button class="btn" id="saveSettingsBtn" style="width:100%;">Update App Links</button>
+      <!-- SURAT DELIVERY ZONES -->
+      <div class="card">
+        <h2>Surat Delivery Zones</h2>
+        <div style="display:flex; gap:8px; margin-bottom:10px;">
+          <input type="text" id="zoneInput" placeholder="Area name (e.g., Vesu)" style="margin:0;" />
+          <button class="btn" id="addZoneBtn">Add</button>
+        </div>
+        <button class="btn-secondary" id="seedZonesBtn" style="width:100%; margin-bottom:12px;">+ Load All 8 Default Surat Zones</button>
+        <div id="zoneList">Loading zones...</div>
+      </div>
+
+      <!-- RIDER PERMISSIONS -->
+      <div class="card">
+        <h2>Rider Permissions Control</h2>
+        <div id="riderList">Loading riders...</div>
+      </div>
+
+      <!-- LINKS -->
+      <div class="card">
+        <h2>Google Reviews & Website Links</h2>
+        <input type="url" id="reviewUrl" placeholder="Google Review Link (https://g.page/r/...)" />
+        <input type="url" id="webUrl" value="https://wassersand.co" />
+        <button class="btn" id="saveSettingsBtn" style="width:100%;">Update App Links</button>
+      </div>
     </div>
   </div>
 
   <script type="module">
     import { auth, db } from "./firebase-config.js";
-    import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+    import { onAuthStateChanged, signInWithEmailAndPassword, GoogleAuthProvider, signInWithPopup, signOut } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
     import { doc, getDoc, setDoc, collection, addDoc, onSnapshot, updateDoc, deleteDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
-    // Auth & Permission Check
-    onAuthStateChanged(auth, async (user) => {
-      if (!user) return (window.location.href = "/index.html");
-      const snap = await getDoc(doc(db, "users", user.uid));
-      const role = snap.exists() ? snap.data().role : "customer";
-      if (role !== "owner" && role !== "admin") window.location.href = "/index.html";
-    });
+    const authGate = document.getElementById("authGate");
+    const adminContent = document.getElementById("adminContent");
+    const authMsg = document.getElementById("authMsg");
+    const loginForm = document.getElementById("loginForm");
+    const uidDebug = document.getElementById("uidDebug");
+    let dashboardInitialized = false;
+
+    // Login Handlers
+    document.getElementById("emailLoginBtn").onclick = async () => {
+      try {
+        authMsg.innerText = "Signing in...";
+        await signInWithEmailAndPassword(auth, document.getElementById("adminEmail").value.trim(), document.getElementById("adminPass").value);
+      } catch (err) {
+        authMsg.innerText = "Login error: " + err.message;
+      }
+    };
+
+    document.getElementById("googleLoginBtn").onclick = async () => {
+      try {
+        authMsg.innerText = "Opening Google sign-in...";
+        await signInWithPopup(auth, new GoogleAuthProvider());
+      } catch (err) {
+        authMsg.innerText = "Google sign-in error: " + err.message;
+      }
+    };
 
     document.getElementById("logoutBtn").onclick = () => signOut(auth);
 
-    // Product Upload
-    document.getElementById("saveProductBtn").onclick = async () => {
-      const status = document.getElementById("uploadStatus");
-      status.innerText = "Publishing SKU...";
-      await addDoc(collection(db, "products"), {
-        name: document.getElementById("pName").value,
-        price: Number(document.getElementById("pPrice").value),
-        volume: document.getElementById("pVolume").value,
-        tds: document.getElementById("pTds").value,
-        ph: document.getElementById("pPh").value,
-        mediaUrl: document.getElementById("pMediaUrl").value || "./logo.png",
-        inStock: true,
-        updatedAt: serverTimestamp()
-      });
-      status.innerText = "Published to live store!";
-    };
+    // Auth & Role Verification
+    onAuthStateChanged(auth, async (user) => {
+      if (!user) {
+        adminContent.style.display = "none";
+        authGate.style.display = "block";
+        loginForm.style.display = "block";
+        uidDebug.style.display = "none";
+        authMsg.innerText = "Please sign in with your Owner account to access the Command Center.";
+        return;
+      }
 
-    // Load Products
-    onSnapshot(collection(db, "products"), (snap) => {
-      const list = document.getElementById("productList");
-      list.innerHTML = "";
-      snap.forEach((d) => {
-        const p = d.data();
-        list.innerHTML += `
-          <div class="item-row">
-            <div><strong>${p.name}</strong><br><span class="badge">₹${p.price} • TDS: ${p.tds}</span></div>
-            <button class="btn-danger" onclick="window.deleteProd('${d.id}')">Delete</button>
-          </div>`;
-      });
+      try {
+        const snap = await getDoc(doc(db, "users", user.uid));
+        const role = snap.exists() ? (snap.data().role || "").toLowerCase().trim() : "missing";
+
+        if (role === "owner" || role === "admin") {
+          authGate.style.display = "none";
+          adminContent.style.display = "block";
+          if (!dashboardInitialized) {
+            dashboardInitialized = true;
+            startAdminDashboard();
+          }
+        } else {
+          adminContent.style.display = "none";
+          authGate.style.display = "block";
+          loginForm.style.display = "none";
+          authMsg.innerHTML = `<span style="color:#ef4444;">Access blocked:</span> Signed in as <strong>${user.email}</strong>, but Firestore role is <strong>"${role}"</strong>.`;
+          uidDebug.style.display = "block";
+          uidDebug.innerHTML = `
+            <p style="margin:0 0 8px;">In Firestore <strong>users</strong>, make sure the <strong>Document ID</strong> is this exact UID with <code>role: "owner"</code>:</p>
+            <code style="display:block; padding:8px; background:#1E293B; border-radius:4px; word-break:break-all;">${user.uid}</code>
+            <div style="display:flex; gap:8px; margin-top:10px;">
+              <button class="btn" onclick="navigator.clipboard.writeText('${user.uid}'); alert('UID copied!')">Copy UID</button>
+              <button class="btn-secondary" onclick="location.reload()">Refresh Check</button>
+              <button class="btn-danger" id="gateSignOut">Sign Out</button>
+            </div>
+          `;
+          document.getElementById("gateSignOut").onclick = () => signOut(auth);
+        }
+      } catch (err) {
+        authMsg.innerHTML = `<span style="color:#ef4444;">Firestore error:</span> ${err.message}`;
+      }
     });
-    window.deleteProd = (id) => deleteDoc(doc(db, "products", id));
 
-    // Load Riders
-    onSnapshot(collection(db, "users"), (snap) => {
-      const list = document.getElementById("riderList");
-      list.innerHTML = "";
-      snap.forEach((d) => {
-        const u = d.data();
-        if (u.role === "rider") {
+    function startAdminDashboard() {
+      // Save or Update Product
+      document.getElementById("saveProductBtn").onclick = async () => {
+        const status = document.getElementById("uploadStatus");
+        const editId = document.getElementById("editProdId").value;
+        const payload = {
+          name: document.getElementById("pName").value.trim(),
+          price: Number(document.getElementById("pPrice").value),
+          volume: document.getElementById("pVolume").value.trim(),
+          tds: document.getElementById("pTds").value.trim() || "65 PPM Balanced",
+          ph: document.getElementById("pPh").value.trim() || "7.4 Alkaline",
+          mediaUrl: document.getElementById("pMediaUrl").value.trim() || "./logo.png",
+          inStock: true,
+          updatedAt: serverTimestamp()
+        };
+
+        status.innerText = editId ? "Updating SKU..." : "Publishing SKU...";
+        if (editId) {
+          await updateDoc(doc(db, "products", editId), payload);
+          status.innerText = "SKU updated!";
+        } else {
+          await addDoc(collection(db, "products"), payload);
+          status.innerText = "Published to live store!";
+        }
+        resetProductForm();
+      };
+
+      function resetProductForm() {
+        document.getElementById("editProdId").value = "";
+        document.getElementById("pName").value = "";
+        document.getElementById("pPrice").value = "";
+        document.getElementById("pVolume").value = "";
+        document.getElementById("pTds").value = "";
+        document.getElementById("pPh").value = "";
+        document.getElementById("pMediaUrl").value = "";
+        document.getElementById("formTitle").innerText = "Add / Update Water SKU";
+        document.getElementById("saveProductBtn").innerText = "Publish to Live App";
+        document.getElementById("cancelEditBtn").style.display = "none";
+      }
+      document.getElementById("cancelEditBtn").onclick = resetProductForm;
+
+      // Load Products with Edit + Delete
+      const productCache = {};
+      onSnapshot(collection(db, "products"), (snap) => {
+        const list = document.getElementById("productList");
+        list.innerHTML = "";
+        snap.forEach((d) => {
+          const p = d.data();
+          productCache[d.id] = p;
           list.innerHTML += `
             <div class="item-row">
-              <div><strong>${u.name || "Rider"}</strong><br><small>Cash Collection: ${u.canCollectCash ? "Allowed" : "Blocked"}</small></div>
-              <button class="btn" onclick="window.toggleCash('${d.id}', ${!u.canCollectCash})">Toggle Cash</button>
+              <div><strong>${p.name}</strong><br><span class="badge">₹${p.price || "Standard"} • ${p.volume || ""}</span></div>
+              <div style="display:flex; gap:6px;">
+                <button class="btn-secondary" onclick="window.editProd('${d.id}')">Edit</button>
+                <button class="btn-danger" onclick="window.deleteProd('${d.id}')">Delete</button>
+              </div>
             </div>`;
-        }
+        });
       });
-    });
-    window.toggleCash = (uid, val) => updateDoc(doc(db, "users", uid), { canCollectCash: val });
 
-    // Settings
-    document.getElementById("saveSettingsBtn").onclick = async () => {
-      await setDoc(doc(db, "settings", "company_info"), {
-        googleReviewUrl: document.getElementById("reviewUrl").value,
-        websiteUrl: document.getElementById("webUrl").value,
-        whatsappNumber: "918469277377"
-      }, { merge: true });
-      alert("Company links updated!");
-    };
+      window.editProd = (id) => {
+        const p = productCache[id];
+        if (!p) return;
+        document.getElementById("editProdId").value = id;
+        document.getElementById("pName").value = p.name || "";
+        document.getElementById("pPrice").value = p.price || "";
+        document.getElementById("pVolume").value = p.volume || "";
+        document.getElementById("pTds").value = p.tds || "";
+        document.getElementById("pPh").value = p.ph || "";
+        document.getElementById("pMediaUrl").value = p.mediaUrl || "";
+        document.getElementById("formTitle").innerText = "Editing: " + (p.name || "Product");
+        document.getElementById("saveProductBtn").innerText = "Update SKU";
+        document.getElementById("cancelEditBtn").style.display = "inline-block";
+      };
+      window.deleteProd = (id) => deleteDoc(doc(db, "products", id));
 
-    // ==========================================
-    // LIVE FLEET RADAR LOGIC (ADMIN OFFICE) - MULTI-VEHICLE
-    // ==========================================
-    let adminMap;
-    let fleetMarkers = {}; // Stores all active vehicle markers by ID
+      // Delivery Zones
+      document.getElementById("addZoneBtn").onclick = async () => {
+        const name = document.getElementById("zoneInput").value.trim();
+        if (!name) return;
+        const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+        await setDoc(doc(db, "zones", slug), { name, active: true });
+        document.getElementById("zoneInput").value = "";
+      };
+
+      document.getElementById("seedZonesBtn").onclick = async () => {
+        const defaults = ["Begampura", "APMC", "Krushi Bazaar", "Varachha", "Ring Road", "Vesu", "Adajan", "Piplod"];
+        for (const name of defaults) {
+          const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+          await setDoc(doc(db, "zones", slug), { name, active: true }, { merge: true });
+        }
+        alert("All 8 Surat delivery zones saved!");
+      };
+
+      onSnapshot(collection(db, "zones"), (snap) => {
+        const list = document.getElementById("zoneList");
+        list.innerHTML = "";
+        snap.forEach((d) => {
+          const z = d.data();
+          list.innerHTML += `
+            <div class="item-row">
+              <span>${z.name}</span>
+              <button class="btn-danger" onclick="window.deleteZone('${d.id}')">Remove</button>
+            </div>`;
+        });
+      });
+      window.deleteZone = (id) => deleteDoc(doc(db, "zones", id));
+
+      // Load Riders
+      onSnapshot(collection(db, "users"), (snap) => {
+        const list = document.getElementById("riderList");
+        list.innerHTML = "";
+        snap.forEach((d) => {
+          const u = d.data();
+          if (u.role === "rider") {
+            list.innerHTML += `
+              <div class="item-row">
+                <div><strong>${u.name || "Rider"}</strong><br><small>Cash Collection: ${u.canCollectCash ? "Allowed" : "Blocked"}</small></div>
+                <button class="btn" onclick="window.toggleCash('${d.id}', ${!u.canCollectCash})">Toggle Cash</button>
+              </div>`;
+          }
+        });
+      });
+      window.toggleCash = (uid, val) => updateDoc(doc(db, "users", uid), { canCollectCash: val });
+
+      // Settings
+      document.getElementById("saveSettingsBtn").onclick = async () => {
+        await setDoc(doc(db, "settings", "company_info"), {
+          googleReviewUrl: document.getElementById("reviewUrl").value,
+          websiteUrl: document.getElementById("webUrl").value,
+          whatsappNumber: "918469277377"
+        }, { merge: true });
+        alert("Company links updated!");
+      };
+
+      // Live Fleet Radar
+      setTimeout(initAdminRadar, 1000);
+    }
 
     function initAdminRadar() {
       if (typeof google === 'undefined') {
@@ -164,7 +334,6 @@
         return;
       }
 
-      // Analytical dark map style
       const radarMapStyle = [
         { elementType: "geometry", stylers: [{ color: "#212121" }] },
         { elementType: "labels.icon", stylers: [{ visibility: "off" }] },
@@ -174,49 +343,31 @@
         { featureType: "water", elementType: "geometry", stylers: [{ color: "#000000" }] }
       ];
 
-      adminMap = new google.maps.Map(document.getElementById('admin-map'), {
-        center: { lat: 21.1702, lng: 72.8311 }, // Centered on Surat
+      const adminMap = new google.maps.Map(document.getElementById('admin-map'), {
+        center: { lat: 21.1702, lng: 72.8311 },
         zoom: 13,
         styles: radarMapStyle,
-        disableDefaultUI: false 
+        disableDefaultUI: false
       });
 
-      // InfoWindow for clicking on vehicles to see details
       const infoWindow = new google.maps.InfoWindow();
+      const fleetMarkers = {};
 
-      // Listen to the ENTIRE "active_deliveries" collection, not just one ID
-      const fleetCollectionRef = collection(db, "active_deliveries");
-      
-      onSnapshot(fleetCollectionRef, (snap) => {
-        
-        // Update the dashboard header with the live count
-        const activeCount = snap.size;
-        document.getElementById('admin-vehicle-info').innerHTML = 
-          `<span style="color: #22C55E; font-weight: bold;">🔴 LIVE STREAMING</span> | Tracking ${activeCount} active vehicle(s) across the city.`;
+      onSnapshot(collection(db, "active_deliveries"), (snap) => {
+        document.getElementById('admin-vehicle-info').innerHTML =
+          `<span style="color: #22C55E; font-weight: bold;">🔴 LIVE STREAMING</span> | Tracking ${snap.size} active vehicle(s) across the city.`;
 
-        // Track which IDs are in this current snapshot for cleanup
         const currentActiveIds = new Set();
-
         snap.forEach((docSnap) => {
           const data = docSnap.data();
           const riderId = docSnap.id;
           currentActiveIds.add(riderId);
-
-          // Support both "riderLocation" and "location" depending on how your rider app sends it
-          const loc = data.riderLocation || data.location; 
-          
+          const loc = data.riderLocation || data.location;
           if (loc) {
             const currentPos = { lat: loc.latitude, lng: loc.longitude };
-            
-            // Format time
-            let timeString = 'Just now';
-            if (data.lastUpdated) {
-              timeString = data.lastUpdated.toDate().toLocaleTimeString();
-            }
-            
+            const timeString = data.lastUpdated ? data.lastUpdated.toDate().toLocaleTimeString() : 'Just now';
             const vehicleName = data.vehicle || data.name || `Vehicle ${riderId}`;
 
-            // Create new marker OR update existing marker
             if (!fleetMarkers[riderId]) {
               fleetMarkers[riderId] = new google.maps.Marker({
                 position: currentPos,
@@ -225,45 +376,30 @@
                 icon: {
                   path: google.maps.SymbolPath.CIRCLE,
                   scale: 10,
-                  fillColor: "#38BDF8", // Bright blue
+                  fillColor: "#38BDF8",
                   fillOpacity: 1,
                   strokeWeight: 2,
                   strokeColor: "#ffffff"
                 }
               });
-
-              // Allow admin to click the dot to see vehicle details
               fleetMarkers[riderId].addListener("click", () => {
-                infoWindow.setContent(`
-                  <div style="color: #0F172A; padding: 4px; font-family: sans-serif;">
-                    <strong style="color: #00B4D8;">${vehicleName}</strong><br>
-                    <span style="font-size: 0.85rem;">Last Signal: ${timeString}</span>
-                  </div>
-                `);
+                infoWindow.setContent(`<div style="color:#0F172A;padding:4px;"><strong style="color:#00B4D8;">${vehicleName}</strong><br><span style="font-size:0.85rem;">Last Signal: ${timeString}</span></div>`);
                 infoWindow.open(adminMap, fleetMarkers[riderId]);
               });
-
             } else {
-              // The marker already exists, just update its position smoothly
               fleetMarkers[riderId].setPosition(currentPos);
             }
           }
         });
 
-        // CLEANUP: If a rider goes offline, remove their dot from the map
         for (const id in fleetMarkers) {
           if (!currentActiveIds.has(id)) {
-            fleetMarkers[id].setMap(null); // Remove from Google Map
-            delete fleetMarkers[id];       // Remove from our dictionary
+            fleetMarkers[id].setMap(null);
+            delete fleetMarkers[id];
           }
         }
       });
     }
-
-    // Trigger radar initialization
-    setTimeout(initAdminRadar, 1500);
   </script>
 </body>
 </html>
-
-
